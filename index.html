@@ -34,7 +34,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width
   <div class="modal">
     <h2>เข้าสู่ระบบผู้ดูแล</h2><p>สำหรับผู้มีสิทธิ์จัดการข้อมูลเว็บไซต์เท่านั้น</p>
     <form id="loginForm">
-      <div class="field"><label for="email">อีเมลผู้ดูแล</label><input id="email" type="email" required autocomplete="username" placeholder="admin@example.com"></div>
+      <div class="field"><label for="email">ชื่อผู้ใช้ผู้ดูแล</label><input id="email" type="text" required autocomplete="username" placeholder="opd"></div>
       <div class="field"><label for="password">รหัสผ่าน</label><input id="password" type="password" required autocomplete="current-password" placeholder="รหัสผ่าน"></div>
       <div class="status error" id="loginError"></div>
       <div class="modal-actions"><button type="button" class="btn" data-close="loginOverlay">ยกเลิก</button><button class="btn primary" type="submit">เข้าสู่ระบบ</button></div>
@@ -195,7 +195,14 @@ async function persistAndRender(){
 $("searchInput").addEventListener("input",render);
 $("adminLoginBtn").onclick=()=>show("loginOverlay");
 $("adminPanelBtn").onclick=()=>{activeTab="links";renderAdmin();show("adminOverlay");};
-$("loginForm").onsubmit=async e=>{e.preventDefault();$("loginError").textContent="";try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);}catch(err){$("loginError").textContent="เข้าสู่ระบบไม่สำเร็จ ตรวจสอบอีเมลและรหัสผ่าน";}};
+$("loginForm").onsubmit=async e=>{
+  e.preventDefault();
+  $("loginError").textContent="";
+  const username=$("email").value.trim().toLowerCase();
+  const loginEmail=username.includes("@")?username:`${username}@outpatient-pharmacy-center.firebaseapp.com`;
+  try{await signInWithEmailAndPassword(auth,loginEmail,$("password").value);}
+  catch(err){console.error("Admin login failed:",err.code,err.message);$("loginError").textContent="เข้าสู่ระบบไม่สำเร็จ ตรวจสอบชื่อผู้ใช้และรหัสผ่าน";}
+};
 $("logoutBtn").onclick=async()=>{await signOut(auth);hide("adminOverlay");};
 $("itemForm").onsubmit=async e=>{
   e.preventDefault();if(!isAdmin)return;
