@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Outpatient Pharmacy Link Center</title>
+  <style>
+    :root {
+      --blue: #1679b8;
+      --blue-dark: #124b78;
+      --blue-soft: #eaf6ff;
+      --text: #173b59;
+      --muted: #668198;
+      --line: rgba(94, 157, 198, .22);
+      --glass: rgba(255,255,255,.76);
+      --shadow: 0 12px 34px rgba(36, 104, 150, .11);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
+      background:
+        radial-gradient(circle at 8% 5%, rgba(151,215,255,.65), transparent 28rem),
+        radial-gradient(circle at 95% 15%, rgba(191,228,255,.75), transparent 30rem),
+        linear-gradient(145deg, #f5fbff, #e8f5ff 55%, #f8fcff);
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .shell { width: min(1180px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 36px; }
+    .hero {
+      position: relative; overflow: hidden; padding: 30px;
+      border: 1px solid rgba(255,255,255,.9); border-radius: 28px;
+      background: linear-gradient(120deg, rgba(255,255,255,.88), rgba(215,239,255,.72));
+      box-shadow: var(--shadow); backdrop-filter: blur(16px);
+    }
+    .hero:after {
+      content: "+"; position: absolute; right: 34px; top: -34px;
+      font-size: 180px; line-height: 1; font-weight: 200; color: rgba(41,139,197,.09);
+      pointer-events: none;
+    }
+    .eyebrow { color: var(--blue); font-size: .78rem; font-weight: 800; letter-spacing: .13em; }
+    h1 { margin: 8px 0 4px; color: var(--blue-dark); font-size: clamp(1.7rem, 4vw, 2.65rem); line-height: 1.25; }
+    .subtitle { color: var(--muted); margin: 0; }
+    .hero-note { margin-top: 18px; color: #52738b; font-size: .95rem; max-width: 680px; }
+    .search-wrap { margin: 22px 0 26px; }
+    .search {
+      width: 100%; border: 1px solid rgba(99,160,198,.25); border-radius: 16px;
+      padding: 15px 18px; font: inherit; font-size: 1rem; color: var(--text);
+      background: rgba(255,255,255,.88); outline: none; box-shadow: 0 6px 20px rgba(42,112,157,.07);
+    }
+    .search:focus { border-color: #58a9db; box-shadow: 0 0 0 4px rgba(69,160,214,.12); }
+    .section { margin-top: 26px; }
+    .section-head { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+    .section-head h2 { margin: 0; font-size: 1.25rem; color: var(--blue-dark); }
+    .section-head .bar { width: 5px; height: 25px; border-radius: 9px; background: #38a0d8; }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .link-card {
+      min-height: 142px; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,.95);
+      background: var(--glass); box-shadow: 0 7px 22px rgba(43,111,153,.08);
+      backdrop-filter: blur(14px); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .link-card:hover { transform: translateY(-3px); box-shadow: 0 13px 28px rgba(43,111,153,.14); border-color: #a8d8f3; }
+    .link-card.disabled { opacity: .62; cursor: default; }
+    .icon {
+      width: 43px; height: 43px; display: grid; place-items: center; border-radius: 14px;
+      color: var(--blue); background: #e6f4ff; font-size: 1.35rem;
+    }
+    .card-title { font-weight: 800; margin: 12px 0 4px; }
+    .card-desc { color: var(--muted); font-size: .82rem; line-height: 1.5; }
+    .card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; color: var(--blue); font-size: .8rem; font-weight: 700; }
+    .empty { display:none; padding: 22px; text-align:center; color:var(--muted); background:rgba(255,255,255,.7); border-radius:16px; }
+    footer { text-align:center; color:#7893a8; font-size:.78rem; padding:30px 8px 0; }
+    @media (max-width: 850px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width: 520px) {
+      .shell { width: min(100% - 22px, 1180px); padding-top: 12px; }
+      .hero { padding: 22px 18px; border-radius: 22px; }
+      .hero:after { right: 8px; font-size: 130px; }
+      .grid { gap: 10px; }
+      .link-card { min-height: 132px; padding: 14px; border-radius: 17px; }
+      .section-head h2 { font-size: 1.08rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="eyebrow">OUTPATIENT PHARMACY · LINK CENTER</div>
+      <h1>ศูนย์รวมข้อมูลห้องยานอก</h1>
+      <p class="subtitle">OUTPATIENT PHARMACY INFORMATION CENTER</p>
+      <p class="hero-note">รวมลิงก์ระบบงาน คู่มือ เอกสาร และข้อมูลที่จำเป็นสำหรับการปฏิบัติงานของเจ้าหน้าที่ห้องยานอกไว้ในหน้าเดียว</p>
+    </header>
+
+    <div class="search-wrap">
+      <input id="search" class="search" type="search" placeholder="ค้นหาระบบงาน เอกสาร หรือคู่มือ..." aria-label="ค้นหาลิงก์">
+    </div>
+
+    <div id="content">
+      <section class="section" data-section>
+        <div class="section-head"><span class="bar"></span><h2>ระบบงานห้องยา</h2></div>
+        <div class="grid">
+          <a class="link-card" href="https://YOUR-DRUG-LIBRARY-URL" target="_blank" rel="noopener" data-search="คลังข้อมูลยา drug information library คู่มือยา">
+            <div><div class="icon">💊</div><div class="card-title">คลังข้อมูลยา</div><div class="card-desc">Drug Information Library</div></div>
+            <div class="card-foot"><span>เปิดระบบ</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="https://YOUR-DRUG-SHORTAGE-URL" target="_blank" rel="noopener" data-search="ระบบยาไม่พอใช้ drug shortage record">
+            <div><div class="icon">⚠️</div><div class="card-title">ระบบยาไม่พอใช้</div><div class="card-desc">Drug Shortage Record</div></div>
+            <div class="card-foot"><span>เปิดระบบ</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="https://YOUR-QUEUE-CHECK-URL" target="_blank" rel="noopener" data-search="double check queue check เช็คคิว">
+            <div><div class="icon">☑️</div><div class="card-title">ระบบ Double Check</div><div class="card-desc">Queue Double Check</div></div>
+            <div class="card-foot"><span>เปิดระบบ</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="https://YOUR-TEMPERATURE-URL" target="_blank" rel="noopener" data-search="บันทึกอุณหภูมิ temperature record ตู้เย็น">
+            <div><div class="icon">🌡️</div><div class="card-title">บันทึกอุณหภูมิ</div><div class="card-desc">Temperature Record</div></div>
+            <div class="card-foot"><span>เปิดระบบ</span><span>↗</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section class="section" data-section>
+        <div class="section-head"><span class="bar"></span><h2>คู่มือและข้อมูลยา</h2></div>
+        <div class="grid">
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="คู่มือยา drug manual">
+            <div><div class="icon">📖</div><div class="card-title">คู่มือยา</div><div class="card-desc">คู่มือและแนวทางการใช้ยา</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="แนวทางการรักษา clinical practice guideline">
+            <div><div class="icon">🩺</div><div class="card-title">แนวทางการรักษา</div><div class="card-desc">Clinical Practice Guidelines</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section class="section" data-section>
+        <div class="section-head"><span class="bar"></span><h2>เอกสารและแบบฟอร์ม</h2></div>
+        <div class="grid">
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="แบบฟอร์มออนไลน์ google forms">
+            <div><div class="icon">📝</div><div class="card-title">แบบฟอร์มออนไลน์</div><div class="card-desc">Google Forms</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="เอกสารดาวน์โหลด google drive">
+            <div><div class="icon">📁</div><div class="card-title">คลังเอกสาร</div><div class="card-desc">เอกสารสำหรับดาวน์โหลด</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="sop standard operating procedure">
+            <div><div class="icon">📚</div><div class="card-title">SOP / WI</div><div class="card-desc">วิธีปฏิบัติงานและขั้นตอนการทำงาน</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section class="section" data-section>
+        <div class="section-head"><span class="bar"></span><h2>ข้อมูลบุคลากร</h2></div>
+        <div class="grid">
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="รายชื่อเจ้าหน้าที่บุคลากร staff">
+            <div><div class="icon">👥</div><div class="card-title">รายชื่อเจ้าหน้าที่</div><div class="card-desc">ข้อมูลบุคลากรห้องยานอก</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="ตารางเวร duty roster">
+            <div><div class="icon">🗓️</div><div class="card-title">ตารางเวร</div><div class="card-desc">ตารางปฏิบัติงานและเวร</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+        </div>
+      </section>
+
+      <section class="section" data-section>
+        <div class="section-head"><span class="bar"></span><h2>ข่าวสารและประกาศ</h2></div>
+        <div class="grid">
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="ประกาศภายในข่าวสาร">
+            <div><div class="icon">📢</div><div class="card-title">ประกาศภายใน</div><div class="card-desc">ข่าวสารและประกาศของห้องยา</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+          <a class="link-card" href="#" target="_blank" rel="noopener" data-search="กำหนดการกิจกรรมปฏิทิน">
+            <div><div class="icon">📅</div><div class="card-title">กำหนดการและกิจกรรม</div><div class="card-desc">ปฏิทินกิจกรรมที่เกี่ยวข้อง</div></div>
+            <div class="card-foot"><span>เพิ่มลิงก์ภายหลัง</span><span>↗</span></div>
+          </a>
+        </div>
+      </section>
+    </div>
+    <div id="empty" class="empty">ไม่พบรายการที่ค้นหา</div>
+    <footer>OUTPATIENT PHARMACY · SRISANGWORN HOSPITAL<br>สำหรับเจ้าหน้าที่ที่ได้รับอนุญาต</footer>
+  </main>
+
+  <script>
+    const search = document.getElementById('search');
+    const cards = [...document.querySelectorAll('.link-card')];
+    const sections = [...document.querySelectorAll('[data-section]')];
+    const empty = document.getElementById('empty');
+
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLocaleLowerCase('th');
+      let visibleCount = 0;
+      cards.forEach(card => {
+        const haystack = (card.innerText + ' ' + (card.dataset.search || '')).toLocaleLowerCase('th');
+        const show = haystack.includes(q);
+        card.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+      });
+      sections.forEach(section => {
+        const hasVisibleCard = [...section.querySelectorAll('.link-card')].some(card => card.style.display !== 'none');
+        section.style.display = hasVisibleCard ? '' : 'none';
+      });
+      empty.style.display = visibleCount ? 'none' : 'block';
+    });
+
+    // Prevent placeholder links from navigating until real URLs are added.
+    document.querySelectorAll('.link-card').forEach(card => {
+      const href = card.getAttribute('href');
+      if (!href || href === '#' || href.includes('YOUR-')) {
+        card.classList.add('disabled');
+        card.addEventListener('click', event => {
+          event.preventDefault();
+          alert('ลิงก์นี้ยังไม่ได้ตั้งค่า กรุณาใส่ URL จริงก่อนเผยแพร่');
+        });
+      }
+    });
+  </script>
+</body>
+</html>
