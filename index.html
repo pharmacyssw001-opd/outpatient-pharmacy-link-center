@@ -181,7 +181,6 @@ function openCategory(id=null){
   show("categoryOverlay");
 }
 function bindActions(){
-  document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>hide(b.dataset.close));
   document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{activeTab=b.dataset.tab;renderAdmin();});
   document.querySelectorAll("[data-edit-item]").forEach(b=>b.onclick=()=>openItem(b.dataset.editItem));
   document.querySelectorAll("[data-delete-item]").forEach(b=>b.onclick=async()=>{const x=data.links.find(v=>v.id===b.dataset.deleteItem);if(!x||!confirm(`ลบ "${x.title}" ใช่หรือไม่?`))return;data.links=data.links.filter(v=>v.id!==x.id);await persistAndRender();});
@@ -214,7 +213,16 @@ $("categoryForm").onsubmit=async e=>{
   data.categories=old?data.categories.map(x=>x.id===id?cat:x):[...data.categories,cat];
   hide("categoryOverlay");await persistAndRender();
 };
-document.addEventListener("click",e=>{if(e.target.matches("[data-edit-item],[data-delete-item],[data-edit-category],[data-delete-category],[data-move-category]"))bindActions();});
+// ปุ่มปิด/ยกเลิกทำงานได้ทันที ไม่ต้องรอ Firestore เชื่อมต่อสำเร็จ
+ document.addEventListener("click",e=>{
+   const closeButton=e.target.closest("[data-close]");
+   if(closeButton){e.preventDefault();hide(closeButton.dataset.close);return;}
+   if(e.target.classList?.contains("overlay")){e.target.classList.remove("show");return;}
+   if(e.target.matches?.("[data-edit-item],[data-delete-item],[data-edit-category],[data-delete-category],[data-move-category]"))bindActions();
+ });
+ document.addEventListener("keydown",e=>{
+   if(e.key==="Escape")document.querySelectorAll(".overlay.show").forEach(el=>el.classList.remove("show"));
+ });
 if(!validConfig){
   setStatus("ยังไม่ได้ตั้งค่า Firebase · กรุณาใส่ Firebase config ในไฟล์ก่อน Deploy","error");
   render();
