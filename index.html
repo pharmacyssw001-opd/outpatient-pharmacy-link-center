@@ -150,8 +150,11 @@ const hide = id => $(id).classList.remove("show");
 const setStatus = (message,kind="") => { $("connectionStatus").textContent=message; $("connectionStatus").className="status "+kind; };
 const escapeHTML = value => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => "id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+function cleanFilePath(value){
+  return String(value??"").trim().replace(/^(["'])|(["'])$/g,"");
+}
 function isWindowsFilePath(value){
-  const s=String(value||"").trim();
+  const s=cleanFilePath(value);
   return /^[a-z]:[\\/]/i.test(s) || /^file:\/\/\/[a-z]:\//i.test(s);
 }
 function destinationHref(value){
@@ -181,7 +184,7 @@ function destinationHref(value){
 
 
 async function copyFilePath(button){
-  const path=button.getAttribute("data-copy-path")||"";
+  const path=cleanFilePath(button.getAttribute("data-copy-path")||"");
   if(!path)return;
   try{
     if(navigator.clipboard && window.isSecureContext){
@@ -218,7 +221,7 @@ function render(){
           <div class="admin-tools"><button class="btn small" data-edit-item="${escapeHTML(item.id)}" title="แก้ไข">✎</button><button class="btn small danger" data-delete-item="${escapeHTML(item.id)}" title="ลบ">ลบ</button></div>
         </div>
         <div class="card-title">${escapeHTML(item.title)}</div><div class="card-desc">${escapeHTML(item.description||"")}</div>
-        ${isWindowsFilePath(item.url)?`<button type="button" class="card-copy" data-copy-path="${escapeHTML(String(item.url).trim())}">▣ คัดลอกตำแหน่งไฟล์</button>`:destinationHref(item.url)?`<a class="card-open" href="${escapeHTML(destinationHref(item.url))}" target="_blank" rel="noopener noreferrer">เปิดระบบ ↗</a>`:`<span class="card-open disabled">${item.url?"ปลายทางไม่ถูกต้อง":"รอเพิ่มลิงก์"}</span>`}
+        ${isWindowsFilePath(item.url)?`<button type="button" class="card-copy" data-copy-path="${escapeHTML(cleanFilePath(item.url))}">▣ คัดลอกตำแหน่งไฟล์</button>`:destinationHref(item.url)?`<a class="card-open" href="${escapeHTML(destinationHref(item.url))}" target="_blank" rel="noopener noreferrer">เปิดระบบ ↗</a>`:`<span class="card-open disabled">${item.url?"ปลายทางไม่ถูกต้อง":"รอเพิ่มลิงก์"}</span>`}
       </article>`).join("")}</div>`;
     root.appendChild(section);
   });
