@@ -59,7 +59,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width
       <div class="field"><label>หมวดหมู่</label><select id="itemCategory" required></select></div>
       <div class="field"><label>ชื่อรายการ</label><input id="itemTitle" required maxlength="80" placeholder="เช่น DRUG INFORMATION LIBRARY"></div>
       <div class="field"><label>คำอธิบาย</label><textarea id="itemDesc" maxlength="180" placeholder="รายละเอียดสั้น ๆ"></textarea></div>
-      <div class="field"><label>ลิงก์หรือปลายทาง (ไม่บังคับ)</label><input id="itemUrl" type="text" inputmode="url" placeholder="วางลิงก์ หรือพิมพ์ www.example.com / forms.gle/... "><small style="color:var(--muted)">รองรับลิงก์ที่มีหรือไม่มี https:// รวมถึงเส้นทางภายใน เช่น /manual และอีเมลหรือเบอร์โทร</small></div>
+      <div class="field"><label>ลิงก์หรือปลายทาง (ไม่บังคับ)</label><input id="itemUrl" type="text" inputmode="url" placeholder="วางลิงก์ หรือพิมพ์ www.example.com / forms.gle/... "><small style="color:var(--muted)">รองรับเว็บไซต์, เส้นทางภายใน, อีเมล, เบอร์โทร และพาธไฟล์ Windows เช่น Z:\\โฟลเดอร์\\ชื่อไฟล์.doc (ระบบจะแปลงเป็น file:/// ให้อัตโนมัติ)</small><small style="color:#a16b32">หมายเหตุ: Chrome/Edge อาจบล็อกการเปิดไฟล์จากเว็บไซต์ HTTPS ต้องทดสอบบนเครื่องจริง และอาจต้องตั้งค่านโยบายเบราว์เซอร์ของโรงพยาบาล</small></div>
       <div class="field"><label>ไอคอน (Emoji)</label><input id="itemIcon" maxlength="8" placeholder="📚"></div>
       <div class="status error" id="itemError"></div>
       <div class="modal-actions"><button type="button" class="btn" data-close="itemOverlay">ยกเลิก</button><button type="submit" class="btn primary">บันทึกรายการ</button></div>
@@ -128,6 +128,34 @@ const hide = id => $(id).classList.remove("show");
 const setStatus = (message,kind="") => { $("connectionStatus").textContent=message; $("connectionStatus").className="status "+kind; };
 const escapeHTML = value => String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid = () => "id-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+function isWindowsFilePath(value){
+  const s=String(value||"").trim();
+  return /^[a-z]:[\\/]/i.test(s) || /^file:\/\/\/[a-z]:\//i.test(s);
+}
+function destinationHref(value){
+  const raw=String(value??"").trim();
+  if(!raw)return "";
+  if(/^[a-z]:[\\/]/i.test(raw)){
+    const normalized=raw.replace(/\\/g,"/");
+    const drive=normalized.slice(0,2).toUpperCase();
+    const parts=normalized.slice(3).split("/").filter(Boolean).map(part=>encodeURIComponent(part));
+    return "file:///"+drive+"/"+parts.join("/");
+  }
+  const fileMatch=raw.match(/^file:\/\/\/([a-z]):\/(.*)$/i);
+  if(fileMatch){
+    const parts=fileMatch[2].split("/").filter(Boolean).map(part=>{
+      try{return encodeURIComponent(decodeURIComponent(part));}
+      catch{return encodeURIComponent(part);}
+    });
+    return "file:///"+fileMatch[1].toUpperCase()+":/"+parts.join("/");
+  }
+  if(/^(javascript|data|vbscript):/i.test(raw) || /^\/\//.test(raw))return null;
+  if(/^(https?:\/\/|mailto:|tel:|\/|\.\/|\.\.\/|#)/i.test(raw))return raw;
+  if(/^[a-z][a-z0-9+.-]*:/i.test(raw))return null;
+  if(/^(www\.|[a-z0-9-]+\.)/i.test(raw))return "https://"+raw;
+  return "/"+raw.replace(/^\/+/,"");
+}
+
 
 function render(){
   const query=$("searchInput").value.trim().toLowerCase();
@@ -143,7 +171,7 @@ function render(){
           <div class="admin-tools"><button class="btn small" data-edit-item="${escapeHTML(item.id)}" title="แก้ไข">✎</button><button class="btn small danger" data-delete-item="${escapeHTML(item.id)}" title="ลบ">ลบ</button></div>
         </div>
         <div class="card-title">${escapeHTML(item.title)}</div><div class="card-desc">${escapeHTML(item.description||"")}</div>
-        ${item.url?`<a class="card-open" href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer">เปิดระบบ ↗</a>`:`<span class="card-open disabled">รอเพิ่มลิงก์</span>`}
+        ${destinationHref(item.url)?`<a class="card-open" href="${escapeHTML(destinationHref(item.url))}" target="_blank" rel="noopener noreferrer">เปิด${isWindowsFilePath(item.url)?"ไฟล์":"ระบบ"} ↗</a>`:`<span class="card-open disabled">${item.url?"ปลายทางไม่ถูกต้อง":"รอเพิ่มลิงก์"}</span>`}
       </article>`).join("")}</div>`;
     root.appendChild(section);
   });
@@ -208,21 +236,13 @@ $("itemForm").onsubmit=async e=>{
   e.preventDefault();if(!isAdmin)return;
   const id=$("itemId").value||uid(),old=data.links.find(x=>x.id===id);
   let url=$("itemUrl").value.trim();
-  // รับลิงก์ได้หลายรูปแบบ แต่ป้องกัน scheme ที่อาจรันสคริปต์หรือเปิดเนื้อหาไม่ปลอดภัย
+  // ตรวจสอบปลายทางและรองรับพาธไฟล์ Windows โดยเก็บพาธต้นฉบับไว้ใน Firestore
   if(url){
-    if(/^(javascript|data|vbscript):/i.test(url)){
-      $("itemError").textContent="ไม่อนุญาตให้ใช้ปลายทางประเภทนี้ กรุณาใส่ลิงก์เว็บไซต์หรือเส้นทางที่ต้องการ";return;
+    const normalized=destinationHref(url);
+    if(!normalized){
+      $("itemError").textContent="รูปแบบปลายทางไม่ถูกต้อง หรือเป็นชนิดลิงก์ที่ไม่อนุญาต";return;
     }
-    if(/^(mailto:|tel:|https?:\/\/|\/|#)/i.test(url)){
-      // ใช้ค่าที่กรอกตามเดิม
-    }else if(/^(www\.|[a-z0-9-]+\.)/i.test(url)){
-      url="https://"+url;
-    }else if(!/^[a-z][a-z0-9+.-]*:/i.test(url)){
-      // ข้อความที่เป็น path หรือชื่อไฟล์ภายในเว็บไซต์
-      url=url.startsWith(".")?url:"/"+url.replace(/^\/+/,"");
-    }else{
-      $("itemError").textContent="รูปแบบปลายทางนี้ยังไม่รองรับ กรุณาใช้ https://, mailto:, tel: หรือเส้นทางภายในเว็บไซต์";return;
-    }
+    if(!isWindowsFilePath(url))url=normalized;
   }
   const item={id,categoryId:$("itemCategory").value,title:$("itemTitle").value.trim(),description:$("itemDesc").value.trim(),url,icon:$("itemIcon").value.trim()||"🔗",order:old?.order??(data.links.filter(x=>x.categoryId===$("itemCategory").value).length+1)};
   data.links=old?data.links.map(x=>x.id===id?item:x):[...data.links,item];
