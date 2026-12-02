@@ -59,7 +59,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width
       <div class="field"><label>หมวดหมู่</label><select id="itemCategory" required></select></div>
       <div class="field"><label>ชื่อรายการ</label><input id="itemTitle" required maxlength="80" placeholder="เช่น DRUG INFORMATION LIBRARY"></div>
       <div class="field"><label>คำอธิบาย</label><textarea id="itemDesc" maxlength="180" placeholder="รายละเอียดสั้น ๆ"></textarea></div>
-      <div class="field"><label>URL ปลายทาง</label><input id="itemUrl" type="url" placeholder="https://..."></div>
+      <div class="field"><label>ลิงก์หรือปลายทาง (ไม่บังคับ)</label><input id="itemUrl" type="text" inputmode="url" placeholder="วางลิงก์ หรือพิมพ์ www.example.com / forms.gle/... "><small style="color:var(--muted)">รองรับลิงก์ที่มีหรือไม่มี https:// รวมถึงเส้นทางภายใน เช่น /manual และอีเมลหรือเบอร์โทร</small></div>
       <div class="field"><label>ไอคอน (Emoji)</label><input id="itemIcon" maxlength="8" placeholder="📚"></div>
       <div class="status error" id="itemError"></div>
       <div class="modal-actions"><button type="button" class="btn" data-close="itemOverlay">ยกเลิก</button><button type="submit" class="btn primary">บันทึกรายการ</button></div>
@@ -207,8 +207,23 @@ $("logoutBtn").onclick=async()=>{await signOut(auth);hide("adminOverlay");};
 $("itemForm").onsubmit=async e=>{
   e.preventDefault();if(!isAdmin)return;
   const id=$("itemId").value||uid(),old=data.links.find(x=>x.id===id);
-  const url=$("itemUrl").value.trim();
-  if(url && !/^https?:\/\//i.test(url)){$("itemError").textContent="URL ต้องขึ้นต้นด้วย http:// หรือ https://";return;}
+  let url=$("itemUrl").value.trim();
+  // รับลิงก์ได้หลายรูปแบบ แต่ป้องกัน scheme ที่อาจรันสคริปต์หรือเปิดเนื้อหาไม่ปลอดภัย
+  if(url){
+    if(/^(javascript|data|vbscript):/i.test(url)){
+      $("itemError").textContent="ไม่อนุญาตให้ใช้ปลายทางประเภทนี้ กรุณาใส่ลิงก์เว็บไซต์หรือเส้นทางที่ต้องการ";return;
+    }
+    if(/^(mailto:|tel:|https?:\/\/|\/|#)/i.test(url)){
+      // ใช้ค่าที่กรอกตามเดิม
+    }else if(/^(www\.|[a-z0-9-]+\.)/i.test(url)){
+      url="https://"+url;
+    }else if(!/^[a-z][a-z0-9+.-]*:/i.test(url)){
+      // ข้อความที่เป็น path หรือชื่อไฟล์ภายในเว็บไซต์
+      url=url.startsWith(".")?url:"/"+url.replace(/^\/+/,"");
+    }else{
+      $("itemError").textContent="รูปแบบปลายทางนี้ยังไม่รองรับ กรุณาใช้ https://, mailto:, tel: หรือเส้นทางภายในเว็บไซต์";return;
+    }
+  }
   const item={id,categoryId:$("itemCategory").value,title:$("itemTitle").value.trim(),description:$("itemDesc").value.trim(),url,icon:$("itemIcon").value.trim()||"🔗",order:old?.order??(data.links.filter(x=>x.categoryId===$("itemCategory").value).length+1)};
   data.links=old?data.links.map(x=>x.id===id?item:x):[...data.links,item];
   hide("itemOverlay");await persistAndRender();
